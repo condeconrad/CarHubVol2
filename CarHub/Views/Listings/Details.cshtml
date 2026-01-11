@@ -1,0 +1,118 @@
+@model VehicleListing
+@{
+    ViewData["Title"] = "Szczegóły ogłoszenia";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <div class="card shadow-lg">
+            <div class="card-header bg-primary text-white">
+                <h3 class="mb-0">🚗 @Model.Brand @Model.Model (@Model.Year)</h3>
+            </div>
+
+            @if (!string.IsNullOrEmpty(Model.ImageUrl))
+            {
+                <img src="@Model.ImageUrl" class="card-img-top" alt="@Model.Brand @Model.Model" style="max-height: 400px; object-fit: cover;" onerror="this.style.display='none';">
+            }
+
+            <div class="card-body p-4">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h5 class="text-primary border-bottom pb-2 mb-3">Informacje o pojeździe</h5>
+                        <table class="table table-borderless">
+                            <tr>
+                                <th>Marka:</th>
+                                <td><strong>@Model.Brand</strong></td>
+                            </tr>
+                            <tr>
+                                <th>Model:</th>
+                                <td><strong>@Model.Model</strong></td>
+                            </tr>
+                            <tr>
+                                <th>Rok produkcji:</th>
+                                <td>@Model.Year</td>
+                            </tr>
+                            <tr>
+                                <th>Typ nadwozia:</th>
+                                <td>@Model.BodyType</td>
+                            </tr>
+                            <tr>
+                                <th>Rodzaj paliwa:</th>
+                                <td>@Model.FuelType</td>
+                            </tr>
+                            @if (Model.EngineCapacity.HasValue)
+                            {
+                                <tr>
+                                    <th>Pojemność silnika:</th>
+                                    <td>@Model.EngineCapacity.Value L</td>
+                                </tr>
+                            }
+                            <tr>
+                                <th>Status:</th>
+                                <td>
+                                    <span class="badge @(Model.Status == ListingStatus.Active ? "bg-success" : Model.Status == ListingStatus.Sold ? "bg-danger" : "bg-secondary") fs-6">
+                                        @Model.Status
+                                    </span>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+
+                    <div class="col-md-6">
+                        <h5 class="text-primary border-bottom pb-2 mb-3">Cena i sprzedający</h5>
+                        <div class="alert alert-success text-center">
+                            <h2 class="price-tag mb-0">@Model.Price.ToString("N0") PLN</h2>
+                        </div>
+
+                        @if (!string.IsNullOrEmpty(Model.Description))
+                        {
+                            <h6 class="fw-bold">Opis:</h6>
+                            <p>@Model.Description</p>
+                        }
+
+                        <hr>
+
+                        <h6 class="fw-bold">Informacje o sprzedającym:</h6>
+                        <p class="mb-1"><strong>Email:</strong> @Model.Owner?.Email</p>
+                        <p class="mb-1"><strong>Imię i nazwisko:</strong> @Model.Owner?.FirstName @Model.Owner?.LastName</p>
+                        <p class="mb-1"><strong>Lokalizacja:</strong> @Model.Owner?.Address</p>
+
+                        <hr>
+
+                        <p class="text-muted small mb-0">
+                            <strong>Data dodania:</strong> @Model.CreatedAt.ToString("dd.MM.yyyy HH:mm")
+                        </p>
+                    </div>
+                </div>
+
+                <hr class="my-4">
+
+                <div class="d-grid gap-2 d-md-flex justify-content-md-between">
+                    <a asp-action="Index" class="btn btn-outline-secondary btn-lg">← Powrót do listy</a>
+
+                    @if (User.Identity.IsAuthenticated && Model.OwnerId == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)
+                    {
+                        <div>
+                            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning btn-lg me-2 px-4">✏️ Edytuj</a>
+                            <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-inline" onsubmit="return confirm('Czy na pewno usunąć to ogłoszenie?');">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-danger btn-lg px-4">🗑️ Usuń</button>
+                            </form>
+                        </div>
+                    }
+
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <div>
+                            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning btn-lg me-2 px-4">✏️ Edytuj (Admin)</a>
+                            <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-inline" onsubmit="return confirm('Czy na pewno usunąć to ogłoszenie?');">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-danger btn-lg px-4">🗑️ Usuń (Admin)</button>
+                            </form>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

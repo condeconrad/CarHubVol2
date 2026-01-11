@@ -1,0 +1,133 @@
+@{
+    ViewData["Title"] = "Panel administratora";
+}
+
+<div class="mb-4">
+    <h2>📊 Panel Administratora CarHub</h2>
+    <p class="text-muted">Statystyki i zarządzanie systemem</p>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white shadow">
+            <div class="card-body">
+                <h6 class="card-title">Użytkownicy</h6>
+                <h2 class="mb-0">@ViewBag.TotalUsers</h2>
+                <small>Zarejestrowani użytkownicy</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white shadow">
+            <div class="card-body">
+                <h6 class="card-title">Ogłoszenia</h6>
+                <h2 class="mb-0">@ViewBag.TotalListings</h2>
+                <small>Wszystkie ogłoszenia</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white shadow">
+            <div class="card-body">
+                <h6 class="card-title">Aktywne</h6>
+                <h2 class="mb-0">@ViewBag.ActiveListings</h2>
+                <small>Aktywne ogłoszenia</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-dark shadow">
+            <div class="card-body">
+                <h6 class="card-title">Średnia cena</h6>
+                <h2 class="mb-0">@string.Format("{0:N0}", (decimal)ViewBag.AveragePrice) PLN</h2>
+                <small>Średnia cena aktywnych ogłoszeń</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card shadow">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0">Statystyki według statusu</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Status</th>
+                            <th>Liczba ogłoszeń</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var stat in ViewBag.StatusStats)
+                        {
+                            <tr>
+                                <td><strong>@stat.Name</strong></td>
+                                <td><span class="badge bg-primary">@stat.Count</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card shadow">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0">Najpopularniejsze marki (Top 10)</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Marka</th>
+                            <th>Liczba ogłoszeń</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var brand in ViewBag.BrandStats)
+                        {
+                            <tr>
+                                <td><strong>@brand.Brand</strong></td>
+                                <td><span class="badge bg-success">@brand.Count</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card shadow">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0">Statystyki cenowe</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-4">
+                        <h6 class="text-muted">Średnia cena</h6>
+                        <h3 class="text-primary">@string.Format("{0:0}", (decimal)ViewBag.AveragePrice) PLN</h3>
+                    </div>
+                    <div class="col-md-4">
+                        <h6 class="text-muted">Mediana cen</h6>
+                        <h3 class="text-success">@string.Format("{0:0}", ViewBag.MedianPrice) PLN</h3>
+                    </div>
+                    <div class="col-md-4">
+                        <h6 class="text-muted">Zakres cen</h6>
+                        <h3 class="text-danger">@string.Format("{0:0}", ViewBag.MinPrice) - @string.Format("{0:0}", ViewBag.MaxPrice) PLN</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mt-4">
+    <a asp-action="Index" class="btn btn-secondary">← Powrót do listy ogłoszeń</a>
+</div>

@@ -1,0 +1,107 @@
+@model VehicleListing
+@{
+    ViewData["Title"] = "Dodaj ogłoszenie";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <div class="card shadow">
+            <div class="card-header bg-success text-white">
+                <h3 class="mb-0">➕ Dodaj nowe ogłoszenie</h3>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="Create" method="post" enctype="multipart/form-data">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5 class="text-primary border-bottom pb-2 mb-3">Dane pojazdu</h5>
+
+                            <div class="form-group mb-3">
+                                <label asp-for="Brand" class="fw-bold"></label>
+                                <input asp-for="Brand" class="form-control" placeholder="np. BMW, Ford, Tesla" />
+                                <span asp-validation-for="Brand" class="text-danger"></span>
+                            </div>
+
+                            <div class="form-group mb-3">
+                                <label asp-for="Model" class="fw-bold"></label>
+                                <input asp-for="Model" class="form-control" placeholder="np. M3, Mustang, Model S" />
+                                <span asp-validation-for="Model" class="text-danger"></span>
+                            </div>
+
+                            <div class="form-group mb-3">
+                                <label asp-for="Year" class="fw-bold"></label>
+                                <input asp-for="Year" class="form-control" type="number" />
+                                <span asp-validation-for="Year" class="text-danger"></span>
+                            </div>
+
+                            <div class="form-group mb-3">
+                                <label asp-for="Price" class="fw-bold"></label>
+                                <input asp-for="Price" class="form-control" type="number" step="1000" />
+                                <span asp-validation-for="Price" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <h5 class="text-primary border-bottom pb-2 mb-3">Specyfikacja</h5>
+
+                            <div class="form-group mb-3">
+                                <label asp-for="BodyType" class="fw-bold"></label>
+                                <select asp-for="BodyType" class="form-control" asp-items="Html.GetEnumSelectList<BodyType>()"></select>
+                                <span asp-validation-for="BodyType" class="text-danger"></span>
+                            </div>
+
+                            <div class="form-group mb-3">
+                                <label asp-for="FuelType" class="fw-bold"></label>
+                                <select asp-for="FuelType" class="form-control" asp-items="Html.GetEnumSelectList<FuelType>()"></select>
+                                <span asp-validation-for="FuelType" class="text-danger"></span>
+                            </div>
+
+                            <div class="form-group mb-3">
+                                <label asp-for="EngineCapacity" class="fw-bold"></label>
+                                <input asp-for="EngineCapacity" class="form-control" type="number" step="0.1" placeholder="np. 2.0, 3.5" />
+                                <span asp-validation-for="EngineCapacity" class="text-danger"></span>
+                                <small class="form-text text-muted">Podaj pojemność w litrach (opcjonalne)</small>
+                            </div>
+
+                            <div class="form-group mb-3">
+                                <label asp-for="Description" class="fw-bold"></label>
+                                <textarea asp-for="Description" class="form-control" rows="4" placeholder="Dodatkowe informacje o pojeździe..."></textarea>
+                                <span asp-validation-for="Description" class="text-danger"></span>
+                            </div>
+
+                            <div class="form-group mb-3">
+                                <label class="fw-bold">Zdjęcie pojazdu</label>
+                                <div class="mb-2">
+                                    <label for="imageFile" class="form-label">Prześlij plik (JPG, PNG, GIF, WEBP)</label>
+                                    <input type="file" class="form-control" id="imageFile" name="imageFile" accept="image/*" />
+                                    <small class="form-text text-muted">Wybierz zdjęcie z dysku</small>
+                                </div>
+                                <div class="text-center my-2">
+                                    <strong>LUB</strong>
+                                </div>
+                                <div>
+                                    <label asp-for="ImageUrl" class="form-label">Podaj URL</label>
+                                    <input asp-for="ImageUrl" class="form-control" type="url" placeholder="https://example.com/image.jpg" />
+                                    <span asp-validation-for="ImageUrl" class="text-danger"></span>
+                                    <small class="form-text text-muted">Wklej link do zdjęcia z internetu</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a asp-action="MyListings" class="btn btn-secondary btn-lg px-4">Anuluj</a>
+                        <button type="submit" class="btn btn-success btn-lg px-5">Dodaj ogłoszenie</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

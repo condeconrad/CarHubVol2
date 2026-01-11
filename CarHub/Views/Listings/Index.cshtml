@@ -1,0 +1,81 @@
+@model IEnumerable<VehicleListing>
+@{
+    ViewData["Title"] = "Ogłoszenia";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>🚗 Wszystkie ogłoszenia</h2>
+    <a asp-action="Create" class="btn btn-success">➕ Dodaj ogłoszenie</a>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" asp-action="Index">
+            <div class="row">
+                <div class="col-md-5">
+                    <input type="text" name="searchBrand" class="form-control" placeholder="Wyszukaj markę..." value="@ViewData["SearchBrand"]" />
+                </div>
+                <div class="col-md-5">
+                    <input type="text" name="searchModel" class="form-control" placeholder="Wyszukaj model..." value="@ViewData["SearchModel"]" />
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">🔍 Szukaj</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Brak ogłoszeń spełniających kryteria wyszukiwania.</div>
+}
+else
+{
+    <div class="row">
+        @foreach (var listing in Model)
+        {
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="card shadow-sm h-100">
+                    @if (!string.IsNullOrEmpty(listing.ImageUrl))
+                    {
+                        <img src="@listing.ImageUrl" class="card-img-top" alt="@listing.Brand @listing.Model" style="height: 200px; object-fit: cover;" onerror="this.style.display='none';">
+                    }
+                    else
+                    {
+                        <div class="card-img-top bg-secondary d-flex align-items-center justify-content-center text-white" style="height: 200px;">
+                            <span style="font-size: 3rem;">🚗</span>
+                        </div>
+                    }
+                    <div class="card-body">
+                        <h5 class="card-title">@listing.Brand @listing.Model</h5>
+                        <p class="price-tag">@listing.Price.ToString("N0") PLN</p>
+                        <ul class="list-unstyled">
+                            <li><strong>Rok:</strong> @listing.Year</li>
+                            <li><strong>Nadwozie:</strong> @listing.BodyType</li>
+                            <li><strong>Paliwo:</strong> @listing.FuelType</li>
+                            @if (listing.EngineCapacity.HasValue)
+                            {
+                                <li><strong>Silnik:</strong> @listing.EngineCapacity.Value L</li>
+                            }
+                        </ul>
+                        <p class="text-muted small">Sprzedający: @listing.Owner?.UserName</p>
+                        <span class="badge @(listing.Status == ListingStatus.Active ? "bg-success" : listing.Status == ListingStatus.Sold ? "bg-danger" : "bg-secondary")">
+                            @listing.Status
+                        </span>
+                    </div>
+                    <div class="card-footer bg-white">
+                        <a asp-action="Details" asp-route-id="@listing.Id" class="btn btn-info text-white">Zobacz szczegóły</a>
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <form asp-action="Delete" asp-route-id="@listing.Id" method="post" class="d-inline" onsubmit="return confirm('Czy na pewno usunąć?');">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-danger">Usuń</button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

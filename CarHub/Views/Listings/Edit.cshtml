@@ -1,0 +1,122 @@
+@model VehicleListing
+@{
+    ViewData["Title"] = "Edytuj ogłoszenie";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <div class="card shadow">
+            <div class="card-header bg-warning">
+                <h3 class="mb-0">✏️ Edytuj ogłoszenie: @Model.Brand @Model.Model</h3>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="Edit" method="post" enctype="multipart/form-data">
+                    <input type="hidden" asp-for="Id" />
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5 class="text-primary border-bottom pb-2 mb-3">Dane pojazdu</h5>
+
+                            <div class="form-group mb-3">
+                                <label asp-for="Brand" class="fw-bold"></label>
+                                <input asp-for="Brand" class="form-control" />
+                                <span asp-validation-for="Brand" class="text-danger"></span>
+                            </div>
+
+                            <div class="form-group mb-3">
+                                <label asp-for="Model" class="fw-bold"></label>
+                                <input asp-for="Model" class="form-control" />
+                                <span asp-validation-for="Model" class="text-danger"></span>
+                            </div>
+
+                            <div class="form-group mb-3">
+                                <label asp-for="Year" class="fw-bold"></label>
+                                <input asp-for="Year" class="form-control" type="number" />
+                                <span asp-validation-for="Year" class="text-danger"></span>
+                            </div>
+
+                            <div class="form-group mb-3">
+                                <label asp-for="Price" class="fw-bold"></label>
+                                <input asp-for="Price" class="form-control" type="number" step="1000" />
+                                <span asp-validation-for="Price" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <h5 class="text-primary border-bottom pb-2 mb-3">Specyfikacja</h5>
+
+                            <div class="form-group mb-3">
+                                <label asp-for="BodyType" class="fw-bold"></label>
+                                <select asp-for="BodyType" class="form-control" asp-items="Html.GetEnumSelectList<BodyType>()"></select>
+                                <span asp-validation-for="BodyType" class="text-danger"></span>
+                            </div>
+
+                            <div class="form-group mb-3">
+                                <label asp-for="FuelType" class="fw-bold"></label>
+                                <select asp-for="FuelType" class="form-control" asp-items="Html.GetEnumSelectList<FuelType>()"></select>
+                                <span asp-validation-for="FuelType" class="text-danger"></span>
+                            </div>
+
+                            <div class="form-group mb-3">
+                                <label asp-for="EngineCapacity" class="fw-bold"></label>
+                                <input asp-for="EngineCapacity" class="form-control" type="number" step="0.1" />
+                                <span asp-validation-for="EngineCapacity" class="text-danger"></span>
+                            </div>
+
+                            <div class="form-group mb-3">
+                                <label asp-for="Description" class="fw-bold"></label>
+                                <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+                                <span asp-validation-for="Description" class="text-danger"></span>
+                            </div>
+
+                            <div class="form-group mb-3">
+                                <label class="fw-bold">Zdjęcie pojazdu</label>
+                                @if (!string.IsNullOrEmpty(Model.ImageUrl))
+                                {
+                                    <div class="mb-2">
+                                        <img src="@Model.ImageUrl" alt="Obecne zdjęcie" style="max-width: 200px; border-radius: 5px;" class="d-block mb-2" />
+                                        <small class="text-muted">Obecne zdjęcie</small>
+                                    </div>
+                                }
+                                <div class="mb-2">
+                                    <label for="imageFile" class="form-label">Prześlij nowe zdjęcie (JPG, PNG, GIF, WEBP)</label>
+                                    <input type="file" class="form-control" id="imageFile" name="imageFile" accept="image/*" />
+                                    <small class="form-text text-muted">Wybierz nowe zdjęcie z dysku</small>
+                                </div>
+                                <div class="text-center my-2">
+                                    <strong>LUB</strong>
+                                </div>
+                                <div>
+                                    <label asp-for="ImageUrl" class="form-label">Zmień na URL</label>
+                                    <input asp-for="ImageUrl" class="form-control" type="url" placeholder="https://example.com/image.jpg" />
+                                    <span asp-validation-for="ImageUrl" class="text-danger"></span>
+                                    <small class="form-text text-muted">Wklej link do zdjęcia z internetu</small>
+                                </div>
+                            </div>
+
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <div class="form-group mb-3 p-3 border border-warning bg-light rounded">
+                                    <label asp-for="Status" class="fw-bold text-dark">Status (Admin)</label>
+                                    <select asp-for="Status" class="form-control" asp-items="Html.GetEnumSelectList<ListingStatus>()"></select>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a asp-action="MyListings" class="btn btn-secondary btn-lg px-4">Anuluj</a>
+                        <button type="submit" class="btn btn-warning btn-lg px-5">Zapisz zmiany</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

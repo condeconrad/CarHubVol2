@@ -1,0 +1,57 @@
+@{
+    ViewData["Title"] = "Strona główna";
+}
+
+<div class="hero-section text-center">
+    <div class="container">
+        <h1 class="display-3 fw-bold mb-4">🚗 Witaj w CarHub!</h1>
+        <p class="lead mb-4">Twój portal ogłoszeń motoryzacyjnych - kupuj i sprzedawaj samochody</p>
+
+        @if (!User.Identity.IsAuthenticated)
+        {
+            <div class="d-grid gap-2 d-sm-flex justify-content-sm-center">
+                <a asp-controller="Account" asp-action="Register" class="btn btn-light btn-lg px-5">Zarejestruj się</a>
+                <a asp-controller="Account" asp-action="Login" class="btn btn-outline-light btn-lg px-5">Zaloguj się</a>
+            </div>
+        }
+        else
+        {
+            <div class="d-grid gap-2 d-sm-flex justify-content-sm-center">
+                <a asp-controller="Listings" asp-action="Index" class="btn btn-light btn-lg px-5">Przeglądaj ogłoszenia</a>
+                <a asp-controller="Listings" asp-action="Create" class="btn btn-success btn-lg px-5">Dodaj ogłoszenie</a>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="container">
+    <div class="row text-center mb-5">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <h2 class="h1 mb-3">📋</h2>
+                    <h5 class="card-title">Przeglądaj oferty</h5>
+                    <p class="card-text">Szeroki wybór pojazdów od zweryfikowanych sprzedających</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <h2 class="h1 mb-3">➕</h2>
+                    <h5 class="card-title">Dodaj ogłoszenie</h5>
+                    <p class="card-text">Szybko i łatwo wystaw swój samochód na sprzedaż</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <h2 class="h1 mb-3">🔍</h2>
+                    <h5 class="card-title">Wyszukiwarka</h5>
+                    <p class="card-text">Filtruj ogłoszenia po marce i modelu</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
