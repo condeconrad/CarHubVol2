@@ -28,6 +28,21 @@ namespace CarHub.Data
         public DbSet<VehicleListing> VehicleListings { get; set; }
 
         /// <summary>
+        /// DbSet reprezentujący tabelę kategorii pojazdów
+        /// </summary>
+        public DbSet<Category> Categories { get; set; }
+
+        /// <summary>
+        /// DbSet reprezentujący tabelę komentarzy do ogłoszeń
+        /// </summary>
+        public DbSet<Comment> Comments { get; set; }
+
+        /// <summary>
+        /// DbSet reprezentujący tabelę ulubionych ogłoszeń użytkowników
+        /// </summary>
+        public DbSet<Favorite> Favorites { get; set; }
+
+        /// <summary>
         /// Metoda wywoływana podczas tworzenia modelu bazy danych
         /// Tutaj możemy dodać dodatkową konfigurację relacji, indeksów, ograniczeń, etc.
         /// </summary>
@@ -43,6 +58,44 @@ namespace CarHub.Data
                 .WithMany(u => u.Listings)  // Każdy użytkownik ma wiele ogłoszeń
                 .HasForeignKey(v => v.OwnerId)  // Klucz obcy to OwnerId
                 .OnDelete(DeleteBehavior.Cascade);  // Gdy usuniemy użytkownika, usuń też jego ogłoszenia
+
+            // Konfiguracja relacji między VehicleListing a Category (wiele-do-jednego)
+            builder.Entity<VehicleListing>()
+                .HasOne(v => v.Category)
+                .WithMany(c => c.Listings)
+                .HasForeignKey(v => v.CategoryId)
+                .OnDelete(DeleteBehavior.SetNull);  // Gdy usuniemy kategorię, ogłoszenie zostaje bez kategorii
+
+            // Konfiguracja relacji dla Comment
+            builder.Entity<Comment>()
+                .HasOne(c => c.Listing)
+                .WithMany(v => v.Comments)
+                .HasForeignKey(c => c.ListingId)
+                .OnDelete(DeleteBehavior.Cascade);  // Usuń komentarze gdy usuniesz ogłoszenie
+
+            builder.Entity<Comment>()
+                .HasOne(c => c.Author)
+                .WithMany(u => u.Comments)
+                .HasForeignKey(c => c.AuthorId)
+                .OnDelete(DeleteBehavior.Cascade);  // Usuń komentarze gdy usuniesz użytkownika
+
+            // Konfiguracja relacji dla Favorite (tabela łącząca)
+            builder.Entity<Favorite>()
+                .HasOne(f => f.Listing)
+                .WithMany(v => v.Favorites)
+                .HasForeignKey(f => f.ListingId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<Favorite>()
+                .HasOne(f => f.User)
+                .WithMany(u => u.Favorites)
+                .HasForeignKey(f => f.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // Unikalny indeks - użytkownik może dodać ogłoszenie do ulubionych tylko raz
+            builder.Entity<Favorite>()
+                .HasIndex(f => new { f.UserId, f.ListingId })
+                .IsUnique();
         }
     }
 }

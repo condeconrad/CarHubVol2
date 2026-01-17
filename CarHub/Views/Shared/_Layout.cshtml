@@ -56,11 +56,17 @@
                             <li class="nav-item">
                                 <a class="nav-link text-success fw-bold" asp-controller="Listings" asp-action="Create">➕ Dodaj ogłoszenie</a>
                             </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-warning" asp-controller="Listings" asp-action="Favorites">&#9733; Ulubione</a>
+                            </li>
 
                             @if (User.IsInRole("Admin"))
                             {
                                 <li class="nav-item">
                                     <a class="nav-link text-warning fw-bold" asp-controller="Listings" asp-action="Dashboard">📊 Panel Admina</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link text-info" asp-controller="Categories" asp-action="Index">🏷️ Kategorie</a>
                                 </li>
                             }
                         }

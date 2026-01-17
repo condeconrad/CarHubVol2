@@ -188,5 +188,25 @@ namespace CarHub.Models
         /// Entity Framework wykorzystuje to do budowania relacji między tabelami
         /// </summary>
         public ApplicationUser? Owner { get; set; }
+
+        /// <summary>
+        /// ID kategorii pojazdu (klucz obcy do tabeli Categories)
+        /// </summary>
+        public int? CategoryId { get; set; }
+
+        /// <summary>
+        /// Nawigacyjna właściwość do kategorii (relacja N:1)
+        /// </summary>
+        public Category? Category { get; set; }
+
+        /// <summary>
+        /// Kolekcja komentarzy do tego ogłoszenia (relacja 1:N)
+        /// </summary>
+        public ICollection<Comment> Comments { get; set; } = new List<Comment>();
+
+        /// <summary>
+        /// Kolekcja ulubionych - użytkownicy którzy dodali to ogłoszenie do ulubionych
+        /// </summary>
+        public ICollection<Favorite> Favorites { get; set; } = new List<Favorite>();
     }
 }

@@ -41,5 +41,15 @@ namespace CarHub.Models
         /// Entity Framework automatycznie zarządza tą relacją
         /// </summary>
         public ICollection<VehicleListing> Listings { get; set; } = new List<VehicleListing>();
+
+        /// <summary>
+        /// Kolekcja komentarzy napisanych przez użytkownika (relacja 1:N)
+        /// </summary>
+        public ICollection<Comment> Comments { get; set; } = new List<Comment>();
+
+        /// <summary>
+        /// Kolekcja ulubionych ogłoszeń użytkownika (relacja 1:N)
+        /// </summary>
+        public ICollection<Favorite> Favorites { get; set; } = new List<Favorite>();
     }
 }

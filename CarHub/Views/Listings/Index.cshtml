@@ -58,6 +58,10 @@ else
                             {
                                 <li><strong>Silnik:</strong> @listing.EngineCapacity.Value L</li>
                             }
+                            @if (listing.Category != null)
+                            {
+                                <li><strong>Kategoria:</strong> <span class="badge bg-info">@listing.Category.Name</span></li>
+                            }
                         </ul>
                         <p class="text-muted small">Sprzedający: @listing.Owner?.UserName</p>
                         <span class="badge @(listing.Status == ListingStatus.Active ? "bg-success" : listing.Status == ListingStatus.Sold ? "bg-danger" : "bg-secondary")">

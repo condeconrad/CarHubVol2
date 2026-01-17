@@ -1,0 +1,73 @@
+@model IEnumerable<VehicleListing>
+@{
+    ViewData["Title"] = "Moje ulubione";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>&#9733; Moje ulubione ogłoszenia</h2>
+    <a asp-action="Index" class="btn btn-outline-secondary">Powrót do wszystkich ogłoszeń</a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">
+        <h5>Nie masz jeszcze ulubionych ogłoszeń</h5>
+        <p>Przeglądaj ogłoszenia i dodawaj je do ulubionych klikając przycisk z gwiazdką.</p>
+        <a asp-action="Index" class="btn btn-primary">Przeglądaj ogłoszenia</a>
+    </div>
+}
+else
+{
+    <p class="text-muted mb-4">Masz <strong>@Model.Count()</strong> ulubionych ogłoszeń</p>
+
+    <div class="row">
+        @foreach (var listing in Model)
+        {
+            @if (listing != null)
+            {
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <div class="card shadow-sm h-100">
+                        @if (!string.IsNullOrEmpty(listing.ImageUrl))
+                        {
+                            <img src="@listing.ImageUrl" class="card-img-top" alt="@listing.Brand @listing.Model" style="height: 200px; object-fit: cover;" onerror="this.style.display='none';">
+                        }
+                        else
+                        {
+                            <div class="card-img-top bg-secondary d-flex align-items-center justify-content-center text-white" style="height: 200px;">
+                                <span style="font-size: 3rem;">&#128663;</span>
+                            </div>
+                        }
+                        <div class="card-body">
+                            <h5 class="card-title">@listing.Brand @listing.Model</h5>
+                            <p class="price-tag">@listing.Price.ToString("N0") PLN</p>
+                            <ul class="list-unstyled">
+                                <li><strong>Rok:</strong> @listing.Year</li>
+                                <li><strong>Nadwozie:</strong> @listing.BodyType</li>
+                                <li><strong>Paliwo:</strong> @listing.FuelType</li>
+                                @if (listing.Category != null)
+                                {
+                                    <li><strong>Kategoria:</strong> <span class="badge bg-info">@listing.Category.Name</span></li>
+                                }
+                            </ul>
+                            <p class="text-muted small">Sprzedający: @listing.Owner?.UserName</p>
+                            <span class="badge @(listing.Status == ListingStatus.Active ? "bg-success" : listing.Status == ListingStatus.Sold ? "bg-danger" : "bg-secondary")">
+                                @listing.Status
+                            </span>
+                        </div>
+                        <div class="card-footer bg-white d-flex justify-content-between">
+                            <a asp-action="Details" asp-route-id="@listing.Id" class="btn btn-info text-white">Zobacz szczegóły</a>
+                            <form asp-action="ToggleFavorite" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="listingId" value="@listing.Id" />
+                                <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
+                                <button type="submit" class="btn btn-outline-danger" title="Usuń z ulubionych">
+                                    <span style="font-size: 1.2rem;">&#9733;</span> Usuń
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+}

@@ -1,13 +1,32 @@
 @model VehicleListing
 @{
     ViewData["Title"] = "Szczegóły ogłoszenia";
+    var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
 }
 
 <div class="row justify-content-center">
     <div class="col-md-10">
         <div class="card shadow-lg">
-            <div class="card-header bg-primary text-white">
-                <h3 class="mb-0">🚗 @Model.Brand @Model.Model (@Model.Year)</h3>
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h3 class="mb-0">@Model.Brand @Model.Model (@Model.Year)</h3>
+
+                @* Przycisk Ulubione *@
+                <form asp-action="ToggleFavorite" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="listingId" value="@Model.Id" />
+                    @if (ViewBag.IsFavorite == true)
+                    {
+                        <button type="submit" class="btn btn-warning" title="Usuń z ulubionych">
+                            <span style="font-size: 1.2rem;">&#9733;</span> W ulubionych
+                        </button>
+                    }
+                    else
+                    {
+                        <button type="submit" class="btn btn-outline-light" title="Dodaj do ulubionych">
+                            <span style="font-size: 1.2rem;">&#9734;</span> Dodaj do ulubionych
+                        </button>
+                    }
+                </form>
             </div>
 
             @if (!string.IsNullOrEmpty(Model.ImageUrl))
@@ -32,6 +51,13 @@
                                 <th>Rok produkcji:</th>
                                 <td>@Model.Year</td>
                             </tr>
+                            @if (Model.Category != null)
+                            {
+                                <tr>
+                                    <th>Kategoria:</th>
+                                    <td><span class="badge bg-info">@Model.Category.Name</span></td>
+                                </tr>
+                            }
                             <tr>
                                 <th>Typ nadwozia:</th>
                                 <td>@Model.BodyType</td>
@@ -88,30 +114,86 @@
                 <hr class="my-4">
 
                 <div class="d-grid gap-2 d-md-flex justify-content-md-between">
-                    <a asp-action="Index" class="btn btn-outline-secondary btn-lg">← Powrót do listy</a>
+                    <a asp-action="Index" class="btn btn-outline-secondary btn-lg">Powrót do listy</a>
 
-                    @if (User.Identity.IsAuthenticated && Model.OwnerId == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)
+                    @if (User.Identity != null && User.Identity.IsAuthenticated && Model.OwnerId == currentUserId)
                     {
                         <div>
-                            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning btn-lg me-2 px-4">✏️ Edytuj</a>
+                            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning btn-lg me-2 px-4">Edytuj</a>
                             <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-inline" onsubmit="return confirm('Czy na pewno usunąć to ogłoszenie?');">
                                 @Html.AntiForgeryToken()
-                                <button type="submit" class="btn btn-danger btn-lg px-4">🗑️ Usuń</button>
+                                <button type="submit" class="btn btn-danger btn-lg px-4">Usuń</button>
                             </form>
                         </div>
                     }
 
-                    @if (User.IsInRole("Admin"))
+                    @if (User.IsInRole("Admin") && Model.OwnerId != currentUserId)
                     {
                         <div>
-                            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning btn-lg me-2 px-4">✏️ Edytuj (Admin)</a>
+                            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning btn-lg me-2 px-4">Edytuj (Admin)</a>
                             <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-inline" onsubmit="return confirm('Czy na pewno usunąć to ogłoszenie?');">
                                 @Html.AntiForgeryToken()
-                                <button type="submit" class="btn btn-danger btn-lg px-4">🗑️ Usuń (Admin)</button>
+                                <button type="submit" class="btn btn-danger btn-lg px-4">Usuń (Admin)</button>
                             </form>
                         </div>
                     }
                 </div>
+            </div>
+        </div>
+
+        @* ==================== SEKCJA KOMENTARZY ==================== *@
+        <div class="card shadow mt-4">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0">Komentarze (@Model.Comments.Count)</h5>
+            </div>
+            <div class="card-body">
+                @* Formularz dodawania komentarza *@
+                <form asp-action="AddComment" method="post" class="mb-4">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="listingId" value="@Model.Id" />
+                    <div class="mb-3">
+                        <label for="content" class="form-label fw-bold">Dodaj komentarz:</label>
+                        <textarea name="content" id="content" class="form-control" rows="3" placeholder="Napisz komentarz..." required minlength="3" maxlength="500"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Dodaj komentarz</button>
+                </form>
+
+                <hr>
+
+                @* Lista komentarzy *@
+                @if (Model.Comments.Any())
+                {
+                    <div class="comments-list">
+                        @foreach (var comment in Model.Comments.OrderByDescending(c => c.CreatedAt))
+                        {
+                            <div class="card mb-2">
+                                <div class="card-body py-2">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <strong class="text-primary">@comment.Author?.UserName</strong>
+                                            <small class="text-muted ms-2">@comment.CreatedAt.ToString("dd.MM.yyyy HH:mm")</small>
+                                        </div>
+                                        @* Przycisk usuwania dla autora lub admina *@
+                                        @if (comment.AuthorId == currentUserId || User.IsInRole("Admin"))
+                                        {
+                                            <form asp-action="DeleteComment" method="post" class="d-inline" onsubmit="return confirm('Usunąć komentarz?');">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="commentId" value="@comment.Id" />
+                                                <input type="hidden" name="listingId" value="@Model.Id" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">Usuń</button>
+                                            </form>
+                                        }
+                                    </div>
+                                    <p class="mb-0 mt-2">@comment.Content</p>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <p class="text-muted text-center">Brak komentarzy. Bądź pierwszy!</p>
+                }
             </div>
         </div>
     </div>

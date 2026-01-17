@@ -3,6 +3,7 @@ using CarHub.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 
 namespace CarHub.Controllers
@@ -19,7 +20,7 @@ namespace CarHub.Controllers
 
         // UserManager - do pobierania informacji o zalogowanym użytkowniku
         private readonly UserManager<ApplicationUser> _userManager;
-
+        
         /// <summary>
         /// Konstruktor - dependency injection automatycznie dostarcza potrzebne serwisy
         /// </summary>
@@ -43,9 +44,10 @@ namespace CarHub.Controllers
             // Sprawdź czy użytkownik jest adminem
             bool isAdmin = await _userManager.IsInRoleAsync(user, "Admin");
 
-            // Zapytanie do bazy - pobierz ogłoszenia wraz z właścicielami (Include)
+            // Zapytanie do bazy - pobierz ogłoszenia wraz z właścicielami i kategorią (Include)
             var query = _context.VehicleListings
-                .Include(v => v.Owner); // Join z tabelą użytkowników
+                .Include(v => v.Owner)
+                .Include(v => v.Category); // Join z tabelami użytkowników i kategorii
 
             // Filtrowanie: Admin widzi wszystkie, User tylko aktywne
             IQueryable<VehicleListing> filteredQuery;
@@ -109,12 +111,23 @@ namespace CarHub.Controllers
         {
             if (id == null) return NotFound();
 
-            // Pobierz ogłoszenie wraz z danymi właściciela
+            // Pobierz ogłoszenie wraz z danymi właściciela, kategorią i komentarzami
             var listing = await _context.VehicleListings
                 .Include(v => v.Owner)
+                .Include(v => v.Category)
+                .Include(v => v.Comments)
+                    .ThenInclude(c => c.Author)
                 .FirstOrDefaultAsync(v => v.Id == id);
 
             if (listing == null) return NotFound();
+
+            // Sprawdź czy użytkownik dodał to ogłoszenie do ulubionych
+            var user = await _userManager.GetUserAsync(User);
+            if (user != null)
+            {
+                ViewBag.IsFavorite = await _context.Favorites
+                    .AnyAsync(f => f.UserId == user.Id && f.ListingId == id);
+            }
 
             return View(listing);
         }
@@ -122,8 +135,10 @@ namespace CarHub.Controllers
         /// <summary>
         /// Akcja GET wyświetlająca formularz tworzenia nowego ogłoszenia
         /// </summary>
-        public IActionResult Create()
+        public async Task<IActionResult> Create()
         {
+            // Pobierz kategorie do dropdown
+            ViewBag.Categories = new SelectList(await _context.Categories.ToListAsync(), "Id", "Name");
             return View(new VehicleListing());
         }
 
@@ -182,6 +197,7 @@ namespace CarHub.Controllers
             }
 
             // Jeśli walidacja nie przeszła - pokaż formularz ponownie z błędami
+            ViewBag.Categories = new SelectList(await _context.Categories.ToListAsync(), "Id", "Name");
             return View(listing);
         }
 
@@ -207,6 +223,8 @@ namespace CarHub.Controllers
                 return Forbid(); // 403 - brak uprawnień
             }
 
+            // Pobierz kategorie do dropdown
+            ViewBag.Categories = new SelectList(await _context.Categories.ToListAsync(), "Id", "Name", listing.CategoryId);
             return View(listing);
         }
 
@@ -301,6 +319,7 @@ namespace CarHub.Controllers
                 return RedirectToAction(nameof(MyListings));
             }
 
+            ViewBag.Categories = new SelectList(await _context.Categories.ToListAsync(), "Id", "Name", listing.CategoryId);
             return View(listing);
         }
 
@@ -405,6 +424,127 @@ namespace CarHub.Controllers
             ViewBag.MinPrice = minPrice;
 
             return View();
+        }
+
+        // ==================== KOMENTARZE ====================
+
+        /// <summary>
+        /// Akcja POST dodająca komentarz do ogłoszenia
+        /// </summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AddComment(int listingId, string content)
+        {
+            if (string.IsNullOrWhiteSpace(content))
+            {
+                return RedirectToAction(nameof(Details), new { id = listingId });
+            }
+
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null) return Challenge();
+
+            var comment = new Comment
+            {
+                Content = content,
+                ListingId = listingId,
+                AuthorId = user.Id,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            _context.Comments.Add(comment);
+            await _context.SaveChangesAsync();
+
+            return RedirectToAction(nameof(Details), new { id = listingId });
+        }
+
+        /// <summary>
+        /// Akcja POST usuwająca komentarz
+        /// Użytkownik może usunąć tylko swój komentarz, Admin może usunąć każdy
+        /// </summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteComment(int commentId, int listingId)
+        {
+            var comment = await _context.Comments.FindAsync(commentId);
+            if (comment == null) return NotFound();
+
+            var user = await _userManager.GetUserAsync(User);
+            bool isAdmin = await _userManager.IsInRoleAsync(user!, "Admin");
+
+            // Sprawdź uprawnienia - tylko autor lub admin
+            if (!isAdmin && comment.AuthorId != user!.Id)
+            {
+                return Forbid();
+            }
+
+            _context.Comments.Remove(comment);
+            await _context.SaveChangesAsync();
+
+            return RedirectToAction(nameof(Details), new { id = listingId });
+        }
+
+        // ==================== ULUBIONE ====================
+
+        /// <summary>
+        /// Akcja POST dodająca/usuwająca ogłoszenie z ulubionych (toggle)
+        /// </summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ToggleFavorite(int listingId, string? returnUrl)
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null) return Challenge();
+
+            // Sprawdź czy już jest w ulubionych
+            var existing = await _context.Favorites
+                .FirstOrDefaultAsync(f => f.UserId == user.Id && f.ListingId == listingId);
+
+            if (existing != null)
+            {
+                // Usuń z ulubionych
+                _context.Favorites.Remove(existing);
+            }
+            else
+            {
+                // Dodaj do ulubionych
+                var favorite = new Favorite
+                {
+                    UserId = user.Id,
+                    ListingId = listingId,
+                    AddedAt = DateTime.UtcNow
+                };
+                _context.Favorites.Add(favorite);
+            }
+
+            await _context.SaveChangesAsync();
+
+            // Przekieruj z powrotem
+            if (!string.IsNullOrEmpty(returnUrl))
+                return Redirect(returnUrl);
+
+            return RedirectToAction(nameof(Details), new { id = listingId });
+        }
+
+        /// <summary>
+        /// Akcja wyświetlająca listę ulubionych ogłoszeń użytkownika
+        /// </summary>
+        public async Task<IActionResult> Favorites()
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null) return Challenge();
+
+            // Pobierz ulubione ogłoszenia użytkownika wraz z danymi
+            var favorites = await _context.Favorites
+                .Where(f => f.UserId == user.Id)
+                .Include(f => f.Listing)
+                    .ThenInclude(l => l!.Owner)
+                .Include(f => f.Listing)
+                    .ThenInclude(l => l!.Category)
+                .OrderByDescending(f => f.AddedAt)
+                .Select(f => f.Listing)
+                .ToListAsync();
+
+            return View(favorites);
         }
     }
 }
