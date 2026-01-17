@@ -546,5 +546,253 @@ namespace CarHub.Controllers
 
             return View(favorites);
         }
+
+        // ==================== REZERWACJE ====================
+
+        /// <summary>
+        /// Akcja POST tworząca rezerwację na pojazd
+        /// Użytkownik nie może rezerwować własnego ogłoszenia ani już zarezerwowanego/sprzedanego
+        /// </summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Reserve(int listingId, string? message)
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null) return Challenge();
+
+            // Pobierz ogłoszenie
+            var listing = await _context.VehicleListings.FindAsync(listingId);
+            if (listing == null) return NotFound();
+
+            // Walidacja: nie można rezerwować własnego ogłoszenia
+            if (listing.OwnerId == user.Id)
+            {
+                TempData["Error"] = "Nie możesz zarezerwować własnego ogłoszenia.";
+                return RedirectToAction(nameof(Details), new { id = listingId });
+            }
+
+            // Walidacja: ogłoszenie musi być aktywne
+            if (listing.Status != ListingStatus.Active)
+            {
+                TempData["Error"] = "To ogłoszenie nie jest już dostępne do rezerwacji.";
+                return RedirectToAction(nameof(Details), new { id = listingId });
+            }
+
+            // Walidacja: sprawdź czy użytkownik nie ma już aktywnej rezerwacji
+            var existingReservation = await _context.Reservations
+                .FirstOrDefaultAsync(r => r.BuyerId == user.Id
+                    && r.ListingId == listingId
+                    && r.Status == ReservationStatus.Pending);
+
+            if (existingReservation != null)
+            {
+                TempData["Error"] = "Masz już aktywną rezerwację na to ogłoszenie.";
+                return RedirectToAction(nameof(Details), new { id = listingId });
+            }
+
+            // Utwórz rezerwację
+            var reservation = new Reservation
+            {
+                BuyerId = user.Id,
+                ListingId = listingId,
+                BuyerMessage = message,
+                Status = ReservationStatus.Pending,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            _context.Reservations.Add(reservation);
+            await _context.SaveChangesAsync();
+
+            TempData["Success"] = "Rezerwacja została wysłana. Oczekuj na potwierdzenie sprzedającego.";
+            return RedirectToAction(nameof(MyReservations));
+        }
+
+        /// <summary>
+        /// Akcja wyświetlająca rezerwacje użytkownika (jako kupujący)
+        /// </summary>
+        public async Task<IActionResult> MyReservations()
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null) return Challenge();
+
+            var reservations = await _context.Reservations
+                .Where(r => r.BuyerId == user.Id)
+                .Include(r => r.Listing)
+                    .ThenInclude(l => l!.Owner)
+                .OrderByDescending(r => r.CreatedAt)
+                .ToListAsync();
+
+            return View(reservations);
+        }
+
+        /// <summary>
+        /// Akcja wyświetlająca przychodzące rezerwacje na ogłoszenia użytkownika
+        /// Dostępna dla właściciela ogłoszeń i admina
+        /// </summary>
+        public async Task<IActionResult> IncomingReservations()
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null) return Challenge();
+
+            bool isAdmin = await _userManager.IsInRoleAsync(user, "Admin");
+
+            IQueryable<Reservation> query = _context.Reservations
+                .Include(r => r.Listing)
+                .Include(r => r.Buyer);
+
+            if (isAdmin)
+            {
+                // Admin widzi wszystkie rezerwacje
+                query = query.OrderByDescending(r => r.CreatedAt);
+            }
+            else
+            {
+                // Użytkownik widzi tylko rezerwacje na swoje ogłoszenia
+                query = query
+                    .Where(r => r.Listing!.OwnerId == user.Id)
+                    .OrderByDescending(r => r.CreatedAt);
+            }
+
+            var reservations = await query.ToListAsync();
+            return View(reservations);
+        }
+
+        /// <summary>
+        /// Akcja POST potwierdzająca rezerwację
+        /// Tylko właściciel ogłoszenia lub admin może potwierdzić
+        /// </summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ConfirmReservation(int reservationId, string? response)
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null) return Challenge();
+
+            var reservation = await _context.Reservations
+                .Include(r => r.Listing)
+                .FirstOrDefaultAsync(r => r.Id == reservationId);
+
+            if (reservation == null) return NotFound();
+
+            bool isAdmin = await _userManager.IsInRoleAsync(user, "Admin");
+
+            // Sprawdź uprawnienia
+            if (!isAdmin && reservation.Listing?.OwnerId != user.Id)
+            {
+                return Forbid();
+            }
+
+            // Sprawdź czy rezerwacja jest w stanie Pending
+            if (reservation.Status != ReservationStatus.Pending)
+            {
+                TempData["Error"] = "Ta rezerwacja nie może być już potwierdzona.";
+                return RedirectToAction(nameof(IncomingReservations));
+            }
+
+            // Potwierdź rezerwację
+            reservation.Status = ReservationStatus.Confirmed;
+            reservation.SellerResponse = response;
+            reservation.UpdatedAt = DateTime.UtcNow;
+
+            // Zmień status ogłoszenia na Sold
+            if (reservation.Listing != null)
+            {
+                reservation.Listing.Status = ListingStatus.Sold;
+            }
+
+            // Odrzuć inne oczekujące rezerwacje na to ogłoszenie
+            var otherReservations = await _context.Reservations
+                .Where(r => r.ListingId == reservation.ListingId
+                    && r.Id != reservationId
+                    && r.Status == ReservationStatus.Pending)
+                .ToListAsync();
+
+            foreach (var other in otherReservations)
+            {
+                other.Status = ReservationStatus.Rejected;
+                other.SellerResponse = "Ogłoszenie zostało sprzedane innemu kupującemu.";
+                other.UpdatedAt = DateTime.UtcNow;
+            }
+
+            await _context.SaveChangesAsync();
+
+            TempData["Success"] = "Rezerwacja została potwierdzona. Ogłoszenie oznaczone jako sprzedane.";
+            return RedirectToAction(nameof(IncomingReservations));
+        }
+
+        /// <summary>
+        /// Akcja POST odrzucająca rezerwację
+        /// </summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RejectReservation(int reservationId, string? response)
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null) return Challenge();
+
+            var reservation = await _context.Reservations
+                .Include(r => r.Listing)
+                .FirstOrDefaultAsync(r => r.Id == reservationId);
+
+            if (reservation == null) return NotFound();
+
+            bool isAdmin = await _userManager.IsInRoleAsync(user, "Admin");
+
+            if (!isAdmin && reservation.Listing?.OwnerId != user.Id)
+            {
+                return Forbid();
+            }
+
+            if (reservation.Status != ReservationStatus.Pending)
+            {
+                TempData["Error"] = "Ta rezerwacja nie może być już odrzucona.";
+                return RedirectToAction(nameof(IncomingReservations));
+            }
+
+            reservation.Status = ReservationStatus.Rejected;
+            reservation.SellerResponse = response;
+            reservation.UpdatedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            TempData["Success"] = "Rezerwacja została odrzucona.";
+            return RedirectToAction(nameof(IncomingReservations));
+        }
+
+        /// <summary>
+        /// Akcja POST anulująca rezerwację (przez kupującego)
+        /// </summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CancelReservation(int reservationId)
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null) return Challenge();
+
+            var reservation = await _context.Reservations
+                .FirstOrDefaultAsync(r => r.Id == reservationId);
+
+            if (reservation == null) return NotFound();
+
+            // Tylko kupujący może anulować swoją rezerwację
+            if (reservation.BuyerId != user.Id)
+            {
+                return Forbid();
+            }
+
+            if (reservation.Status != ReservationStatus.Pending)
+            {
+                TempData["Error"] = "Ta rezerwacja nie może być już anulowana.";
+                return RedirectToAction(nameof(MyReservations));
+            }
+
+            reservation.Status = ReservationStatus.Cancelled;
+            reservation.UpdatedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            TempData["Success"] = "Rezerwacja została anulowana.";
+            return RedirectToAction(nameof(MyReservations));
+        }
     }
 }

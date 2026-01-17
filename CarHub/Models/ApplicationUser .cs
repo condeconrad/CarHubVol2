@@ -51,5 +51,10 @@ namespace CarHub.Models
         /// Kolekcja ulubionych ogłoszeń użytkownika (relacja 1:N)
         /// </summary>
         public ICollection<Favorite> Favorites { get; set; } = new List<Favorite>();
+
+        /// <summary>
+        /// Kolekcja rezerwacji zrobionych przez użytkownika (jako kupujący)
+        /// </summary>
+        public ICollection<Reservation> Reservations { get; set; } = new List<Reservation>();
     }
 }

@@ -1,0 +1,129 @@
+@model IEnumerable<CarHub.Models.Reservation>
+@{
+    ViewData["Title"] = "Moje rezerwacje";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0">Moje rezerwacje</h2>
+        <a asp-action="Index" class="btn btn-outline-primary">Przeglądaj ogłoszenia</a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (!Model.Any())
+    {
+        <div class="text-center py-5">
+            <div class="mb-4">
+                <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="currentColor" class="text-muted" viewBox="0 0 16 16">
+                    <path d="M14 1a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H4.414A2 2 0 0 0 3 11.586l-2 2V2a1 1 0 0 1 1-1zM2 0a2 2 0 0 0-2 2v12.793a.5.5 0 0 0 .854.353l2.853-2.853A1 1 0 0 1 4.414 12H14a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2z"/>
+                </svg>
+            </div>
+            <h5 class="text-muted">Nie masz jeszcze żadnych rezerwacji</h5>
+            <p class="text-muted mb-4">Przeglądaj ogłoszenia i rezerwuj pojazdy, które Cię interesują.</p>
+            <a asp-action="Index" class="btn btn-primary">Przeglądaj ogłoszenia</a>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            @foreach (var reservation in Model)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="card h-100 shadow-sm border-0">
+                        @if (!string.IsNullOrEmpty(reservation.Listing?.ImageUrl))
+                        {
+                            <img src="@reservation.Listing.ImageUrl" class="card-img-top" alt="@reservation.Listing?.Brand @reservation.Listing?.Model" style="height: 180px; object-fit: cover;">
+                        }
+                        else
+                        {
+                            <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 180px;">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="currentColor" class="text-muted" viewBox="0 0 16 16">
+                                    <path d="M2.52 3.515A2.5 2.5 0 0 1 4.82 2h6.362c1 0 1.904.596 2.298 1.515l.792 1.848c.075.175.21.319.38.404.5.25.855.715.965 1.262l.335 1.679c.033.161.049.325.049.49v.413c0 .814-.39 1.543-1 1.997V13.5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1-.5-.5v-1.338c-1.292.048-2.745.088-4 .088s-2.708-.04-4-.088V13.5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1-.5-.5v-1.892c-.61-.454-1-1.183-1-1.997v-.413a2.5 2.5 0 0 1 .049-.49l.335-1.68c.11-.546.465-1.012.964-1.261a.807.807 0 0 0 .381-.404l.792-1.848Z"/>
+                                </svg>
+                            </div>
+                        }
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h5 class="card-title mb-0">@reservation.Listing?.Brand @reservation.Listing?.Model</h5>
+                                @{
+                                    var statusClass = reservation.Status switch
+                                    {
+                                        ReservationStatus.Pending => "bg-warning text-dark",
+                                        ReservationStatus.Confirmed => "bg-success",
+                                        ReservationStatus.Rejected => "bg-danger",
+                                        ReservationStatus.Cancelled => "bg-secondary",
+                                        _ => "bg-secondary"
+                                    };
+                                    var statusText = reservation.Status switch
+                                    {
+                                        ReservationStatus.Pending => "Oczekująca",
+                                        ReservationStatus.Confirmed => "Potwierdzona",
+                                        ReservationStatus.Rejected => "Odrzucona",
+                                        ReservationStatus.Cancelled => "Anulowana",
+                                        _ => "Nieznany"
+                                    };
+                                }
+                                <span class="badge @statusClass">@statusText</span>
+                            </div>
+
+                            <p class="h5 text-success mb-3">@reservation.Listing?.Price.ToString("N0") PLN</p>
+
+                            <div class="small text-muted mb-2">
+                                <strong>Sprzedający:</strong> @reservation.Listing?.Owner?.Email
+                            </div>
+                            <div class="small text-muted mb-2">
+                                <strong>Data rezerwacji:</strong> @reservation.CreatedAt.ToString("dd.MM.yyyy HH:mm")
+                            </div>
+
+                            @if (!string.IsNullOrEmpty(reservation.BuyerMessage))
+                            {
+                                <div class="small text-muted mb-2">
+                                    <strong>Twoja wiadomość:</strong> @reservation.BuyerMessage
+                                </div>
+                            }
+
+                            @if (!string.IsNullOrEmpty(reservation.SellerResponse))
+                            {
+                                <div class="alert alert-info py-2 px-3 mb-0 mt-3 small">
+                                    <strong>Odpowiedź sprzedającego:</strong><br>
+                                    @reservation.SellerResponse
+                                </div>
+                            }
+                        </div>
+                        <div class="card-footer bg-white border-0 pt-0">
+                            <div class="d-flex gap-2">
+                                <a asp-action="Details" asp-route-id="@reservation.ListingId" class="btn btn-outline-primary btn-sm flex-grow-1">
+                                    Zobacz ogłoszenie
+                                </a>
+                                @if (reservation.Status == ReservationStatus.Pending)
+                                {
+                                    <form asp-action="CancelReservation" method="post" class="d-inline"
+                                          onsubmit="return confirm('Czy na pewno anulować rezerwację?');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="reservationId" value="@reservation.Id" />
+                                        <button type="submit" class="btn btn-outline-danger btn-sm">Anuluj</button>
+                                    </form>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

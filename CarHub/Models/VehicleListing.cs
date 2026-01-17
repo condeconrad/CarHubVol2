@@ -33,7 +33,7 @@ namespace CarHub.Models
         Hatchback,
 
         [Display(Name = "Kombi")]
-        Wagon,
+        Kombi,
 
         [Display(Name = "SUV")]
         SUV,
@@ -42,13 +42,16 @@ namespace CarHub.Models
         Coupe,
 
         [Display(Name = "Kabriolet")]
-        Convertible,
+        Cabrio,
 
         [Display(Name = "Van")]
         Van,
 
         [Display(Name = "Pickup")]
-        Pickup
+        Pickup,
+
+        [Display(Name = "Motocykl")]
+        Motorcycle
     }
 
     /// <summary>
@@ -208,5 +211,10 @@ namespace CarHub.Models
         /// Kolekcja ulubionych - użytkownicy którzy dodali to ogłoszenie do ulubionych
         /// </summary>
         public ICollection<Favorite> Favorites { get; set; } = new List<Favorite>();
+
+        /// <summary>
+        /// Kolekcja rezerwacji na to ogłoszenie
+        /// </summary>
+        public ICollection<Reservation> Reservations { get; set; } = new List<Reservation>();
     }
 }

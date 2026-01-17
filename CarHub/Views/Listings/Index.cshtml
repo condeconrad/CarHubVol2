@@ -3,23 +3,36 @@
     ViewData["Title"] = "Ogłoszenia";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2>🚗 Wszystkie ogłoszenia</h2>
-    <a asp-action="Create" class="btn btn-success">➕ Dodaj ogłoszenie</a>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <h2 class="mb-0">Wszystkie ogłoszenia</h2>
+    <a asp-action="Create" class="btn btn-success">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="me-1" viewBox="0 0 16 16">
+            <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/>
+        </svg>
+        Dodaj ogłoszenie
+    </a>
 </div>
 
-<div class="card mb-4">
-    <div class="card-body">
+@* Wyszukiwarka *@
+<div class="card shadow-sm mb-4">
+    <div class="card-body py-3">
         <form method="get" asp-action="Index">
-            <div class="row">
+            <div class="row g-3 align-items-end">
                 <div class="col-md-5">
-                    <input type="text" name="searchBrand" class="form-control" placeholder="Wyszukaj markę..." value="@ViewData["SearchBrand"]" />
+                    <label class="form-label small text-muted mb-1">Marka</label>
+                    <input type="text" name="searchBrand" class="form-control" placeholder="Szukaj marki..." value="@ViewData["SearchBrand"]" />
                 </div>
                 <div class="col-md-5">
-                    <input type="text" name="searchModel" class="form-control" placeholder="Wyszukaj model..." value="@ViewData["SearchModel"]" />
+                    <label class="form-label small text-muted mb-1">Model</label>
+                    <input type="text" name="searchModel" class="form-control" placeholder="Szukaj modelu..." value="@ViewData["SearchModel"]" />
                 </div>
                 <div class="col-md-2">
-                    <button type="submit" class="btn btn-primary w-100">🔍 Szukaj</button>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="me-1" viewBox="0 0 16 16">
+                            <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/>
+                        </svg>
+                        Szukaj
+                    </button>
                 </div>
             </div>
         </form>
@@ -28,55 +41,114 @@
 
 @if (!Model.Any())
 {
-    <div class="alert alert-info">Brak ogłoszeń spełniających kryteria wyszukiwania.</div>
+    <div class="text-center py-5">
+        <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="currentColor" class="text-muted mb-3" viewBox="0 0 16 16">
+            <path d="M2.52 3.515A2.5 2.5 0 0 1 4.82 2h6.362c1 0 1.904.596 2.298 1.515l.792 1.848c.075.175.21.319.38.404.5.25.855.715.965 1.262l.335 1.679c.033.161.049.325.049.49v.413c0 .814-.39 1.543-1 1.997V13.5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1-.5-.5v-1.338c-1.292.048-2.745.088-4 .088s-2.708-.04-4-.088V13.5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1-.5-.5v-1.892c-.61-.454-1-1.183-1-1.997v-.413a2.5 2.5 0 0 1 .049-.49l.335-1.68c.11-.546.465-1.012.964-1.261a.807.807 0 0 0 .381-.404l.792-1.848Z"/>
+        </svg>
+        <h5 class="text-muted">Brak ogłoszeń</h5>
+        <p class="text-muted">Nie znaleziono ogłoszeń spełniających kryteria wyszukiwania.</p>
+    </div>
 }
 else
 {
-    <div class="row">
+    <div class="row g-4">
         @foreach (var listing in Model)
         {
-            <div class="col-md-6 col-lg-4 mb-4">
-                <div class="card shadow-sm h-100">
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 shadow-sm overflow-hidden">
                     @if (!string.IsNullOrEmpty(listing.ImageUrl))
                     {
-                        <img src="@listing.ImageUrl" class="card-img-top" alt="@listing.Brand @listing.Model" style="height: 200px; object-fit: cover;" onerror="this.style.display='none';">
+                        <div class="position-relative">
+                            <img src="@listing.ImageUrl" class="card-img-top" alt="@listing.Brand @listing.Model" style="height: 200px; object-fit: cover;" onerror="this.parentElement.innerHTML='<div class=\'bg-light d-flex align-items-center justify-content-center\' style=\'height: 200px;\'><svg xmlns=\'http://www.w3.org/2000/svg\' width=\'48\' height=\'48\' fill=\'currentColor\' class=\'text-muted\' viewBox=\'0 0 16 16\'><path d=\'M2.52 3.515A2.5 2.5 0 0 1 4.82 2h6.362c1 0 1.904.596 2.298 1.515l.792 1.848c.075.175.21.319.38.404.5.25.855.715.965 1.262l.335 1.679c.033.161.049.325.049.49v.413c0 .814-.39 1.543-1 1.997V13.5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1-.5-.5v-1.338c-1.292.048-2.745.088-4 .088s-2.708-.04-4-.088V13.5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1-.5-.5v-1.892c-.61-.454-1-1.183-1-1.997v-.413a2.5 2.5 0 0 1 .049-.49l.335-1.68c.11-.546.465-1.012.964-1.261a.807.807 0 0 0 .381-.404l.792-1.848Z\'/></svg></div>';">
+                            @* Status badge *@
+                            <div class="position-absolute top-0 end-0 m-2">
+                                @if (listing.Status == ListingStatus.Active)
+                                {
+                                    <span class="badge bg-success">Aktywne</span>
+                                }
+                                else if (listing.Status == ListingStatus.Sold)
+                                {
+                                    <span class="badge bg-danger">Sprzedane</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Zarchiwizowane</span>
+                                }
+                            </div>
+                        </div>
                     }
                     else
                     {
-                        <div class="card-img-top bg-secondary d-flex align-items-center justify-content-center text-white" style="height: 200px;">
-                            <span style="font-size: 3rem;">🚗</span>
+                        <div class="position-relative">
+                            <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 200px;">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="currentColor" class="text-muted" viewBox="0 0 16 16">
+                                    <path d="M2.52 3.515A2.5 2.5 0 0 1 4.82 2h6.362c1 0 1.904.596 2.298 1.515l.792 1.848c.075.175.21.319.38.404.5.25.855.715.965 1.262l.335 1.679c.033.161.049.325.049.49v.413c0 .814-.39 1.543-1 1.997V13.5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1-.5-.5v-1.338c-1.292.048-2.745.088-4 .088s-2.708-.04-4-.088V13.5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1-.5-.5v-1.892c-.61-.454-1-1.183-1-1.997v-.413a2.5 2.5 0 0 1 .049-.49l.335-1.68c.11-.546.465-1.012.964-1.261a.807.807 0 0 0 .381-.404l.792-1.848Z"/>
+                                </svg>
+                            </div>
+                            <div class="position-absolute top-0 end-0 m-2">
+                                @if (listing.Status == ListingStatus.Active)
+                                {
+                                    <span class="badge bg-success">Aktywne</span>
+                                }
+                                else if (listing.Status == ListingStatus.Sold)
+                                {
+                                    <span class="badge bg-danger">Sprzedane</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Zarchiwizowane</span>
+                                }
+                            </div>
                         </div>
                     }
+
                     <div class="card-body">
-                        <h5 class="card-title">@listing.Brand @listing.Model</h5>
-                        <p class="price-tag">@listing.Price.ToString("N0") PLN</p>
-                        <ul class="list-unstyled">
-                            <li><strong>Rok:</strong> @listing.Year</li>
-                            <li><strong>Nadwozie:</strong> @listing.BodyType</li>
-                            <li><strong>Paliwo:</strong> @listing.FuelType</li>
-                            @if (listing.EngineCapacity.HasValue)
+                        <h5 class="card-title fw-bold mb-1">@listing.Brand @listing.Model</h5>
+                        <p class="price-tag mb-3">@listing.Price.ToString("N0") PLN</p>
+
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            <span class="badge bg-light text-dark">@listing.Year</span>
+                            <span class="badge bg-light text-dark">@listing.BodyType</span>
+                            <span class="badge bg-light text-dark">@listing.FuelType</span>
+                            @if (listing.EngineCapacity.HasValue && listing.EngineCapacity > 0)
                             {
-                                <li><strong>Silnik:</strong> @listing.EngineCapacity.Value L</li>
+                                <span class="badge bg-light text-dark">@listing.EngineCapacity.Value L</span>
                             }
-                            @if (listing.Category != null)
-                            {
-                                <li><strong>Kategoria:</strong> <span class="badge bg-info">@listing.Category.Name</span></li>
-                            }
-                        </ul>
-                        <p class="text-muted small">Sprzedający: @listing.Owner?.UserName</p>
-                        <span class="badge @(listing.Status == ListingStatus.Active ? "bg-success" : listing.Status == ListingStatus.Sold ? "bg-danger" : "bg-secondary")">
-                            @listing.Status
-                        </span>
-                    </div>
-                    <div class="card-footer bg-white">
-                        <a asp-action="Details" asp-route-id="@listing.Id" class="btn btn-info text-white">Zobacz szczegóły</a>
-                        @if (User.IsInRole("Admin"))
+                        </div>
+
+                        @if (listing.Category != null)
                         {
-                            <form asp-action="Delete" asp-route-id="@listing.Id" method="post" class="d-inline" onsubmit="return confirm('Czy na pewno usunąć?');">
-                                @Html.AntiForgeryToken()
-                                <button type="submit" class="btn btn-danger">Usuń</button>
-                            </form>
+                            <div class="mb-3">
+                                <span class="badge bg-info">@listing.Category.Name</span>
+                            </div>
                         }
+
+                        <div class="small text-muted">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="me-1" viewBox="0 0 16 16">
+                                <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm4 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 6-4 6 3 6 4zm-1-.004c-.001-.246-.154-.986-.832-1.664C11.516 10.68 10.289 10 8 10c-2.29 0-3.516.68-4.168 1.332-.678.678-.83 1.418-.832 1.664h10z"/>
+                            </svg>
+                            @listing.Owner?.UserName
+                        </div>
+                    </div>
+
+                    <div class="card-footer bg-white border-0 pt-0">
+                        <div class="d-flex gap-2">
+                            <a asp-action="Details" asp-route-id="@listing.Id" class="btn btn-primary btn-sm flex-grow-1">
+                                Zobacz szczegóły
+                            </a>
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <form asp-action="Delete" asp-route-id="@listing.Id" method="post" class="d-inline" onsubmit="return confirm('Czy na pewno usunąć?');">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                                            <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/>
+                                            <path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/>
+                                        </svg>
+                                    </button>
+                                </form>
+                            }
+                        </div>
                     </div>
                 </div>
             </div>

@@ -166,6 +166,45 @@ namespace CarHub.Migrations
                     b.ToTable("Favorites");
                 });
 
+            modelBuilder.Entity("CarHub.Models.Reservation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("BuyerId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("BuyerMessage")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ListingId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("SellerResponse")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BuyerId");
+
+                    b.HasIndex("ListingId");
+
+                    b.ToTable("Reservations");
+                });
+
             modelBuilder.Entity("CarHub.Models.VehicleListing", b =>
                 {
                     b.Property<int>("Id")
@@ -392,6 +431,25 @@ namespace CarHub.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("CarHub.Models.Reservation", b =>
+                {
+                    b.HasOne("CarHub.Models.ApplicationUser", "Buyer")
+                        .WithMany("Reservations")
+                        .HasForeignKey("BuyerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CarHub.Models.VehicleListing", "Listing")
+                        .WithMany("Reservations")
+                        .HasForeignKey("ListingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Buyer");
+
+                    b.Navigation("Listing");
+                });
+
             modelBuilder.Entity("CarHub.Models.VehicleListing", b =>
                 {
                     b.HasOne("CarHub.Models.Category", "Category")
@@ -467,6 +525,8 @@ namespace CarHub.Migrations
                     b.Navigation("Favorites");
 
                     b.Navigation("Listings");
+
+                    b.Navigation("Reservations");
                 });
 
             modelBuilder.Entity("CarHub.Models.Category", b =>
@@ -479,6 +539,8 @@ namespace CarHub.Migrations
                     b.Navigation("Comments");
 
                     b.Navigation("Favorites");
+
+                    b.Navigation("Reservations");
                 });
 #pragma warning restore 612, 618
         }

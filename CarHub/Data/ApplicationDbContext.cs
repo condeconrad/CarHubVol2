@@ -43,6 +43,11 @@ namespace CarHub.Data
         public DbSet<Favorite> Favorites { get; set; }
 
         /// <summary>
+        /// DbSet reprezentujący tabelę rezerwacji pojazdów
+        /// </summary>
+        public DbSet<Reservation> Reservations { get; set; }
+
+        /// <summary>
         /// Metoda wywoływana podczas tworzenia modelu bazy danych
         /// Tutaj możemy dodać dodatkową konfigurację relacji, indeksów, ograniczeń, etc.
         /// </summary>
@@ -96,6 +101,19 @@ namespace CarHub.Data
             builder.Entity<Favorite>()
                 .HasIndex(f => new { f.UserId, f.ListingId })
                 .IsUnique();
+
+            // Konfiguracja relacji dla Reservation
+            builder.Entity<Reservation>()
+                .HasOne(r => r.Listing)
+                .WithMany(v => v.Reservations)
+                .HasForeignKey(r => r.ListingId)
+                .OnDelete(DeleteBehavior.Cascade);  // Usuń rezerwacje gdy usuniesz ogłoszenie
+
+            builder.Entity<Reservation>()
+                .HasOne(r => r.Buyer)
+                .WithMany(u => u.Reservations)
+                .HasForeignKey(r => r.BuyerId)
+                .OnDelete(DeleteBehavior.Cascade);  // Usuń rezerwacje gdy usuniesz użytkownika
         }
     }
 }

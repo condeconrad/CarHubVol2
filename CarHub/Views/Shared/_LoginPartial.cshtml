@@ -1,27 +1,27 @@
-﻿@using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.Identity
 @using CarHub.Models
 @inject SignInManager<ApplicationUser> SignInManager
 @inject UserManager<ApplicationUser> UserManager
 
-<ul class="navbar-nav">
+<ul class="navbar-nav ms-auto d-flex flex-row align-items-center gap-2">
     @if (SignInManager.IsSignedIn(User))
     {
         <li class="nav-item">
-            <span class="nav-link text-white">Witaj, @User.Identity.Name</span>
+            <span class="text-white-50 small me-2">Witaj, <strong class="text-white">@User.Identity?.Name</strong></span>
         </li>
         <li class="nav-item">
-            <form class="form-inline" asp-controller="Account" asp-action="Logout" method="post">
-                <button type="submit" class="nav-link btn btn-link text-white">Wyloguj</button>
+            <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                <button type="submit" class="btn btn-outline-light btn-sm px-3">Wyloguj</button>
             </form>
         </li>
     }
     else
     {
         <li class="nav-item">
-            <a class="nav-link text-white" asp-controller="Account" asp-action="Register">Rejestracja</a>
+            <a class="btn btn-outline-light btn-sm px-3" asp-controller="Account" asp-action="Register">Rejestracja</a>
         </li>
         <li class="nav-item">
-            <a class="nav-link text-white" asp-controller="Account" asp-action="Login">Logowanie</a>
+            <a class="btn btn-warning btn-sm px-3 fw-bold" asp-controller="Account" asp-action="Login">Zaloguj</a>
         </li>
     }
 </ul>
